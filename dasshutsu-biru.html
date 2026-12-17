@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>だっしゅつビル</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1730,7 +1730,17 @@ canvas.addEventListener('pointerup',endPtr);canvas.addEventListener('pointercanc
 jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jumpBuf=0.2;jumpBtn.classList.add('down');});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>jumpBtn.addEventListener(t,()=>jumpBtn.classList.remove('down')));
 addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('.overlay,#gZukan'))e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale!==undefined&&e.scale!==1)||!e.target.closest||!e.target.closest('.overlay,#gZukan'))e.preventDefault();},{passive:false});
+// iPad: block pinch / double-tap zoom (kids tap fast) and undo any zoom that slipped through
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+{let lastTE=0;document.addEventListener('touchend',e=>{const now=performance.now();if(now-lastTE<350&&e.cancelable)e.preventDefault();lastTE=now;},{passive:false});}
+{const vpm=document.querySelector('meta[name=viewport]'),vpc=vpm&&vpm.content;let busy=false;
+  function unzoom(){const vv=window.visualViewport;if(!vpm||busy||!vv||vv.scale<=1.01)return;busy=true;
+    vpm.content='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
+    setTimeout(()=>{vpm.content=vpc;scrollTo(0,0);busy=false;},300);}
+  if(window.visualViewport){visualViewport.addEventListener('resize',()=>setTimeout(unzoom,250));}
+  addEventListener('orientationchange',()=>setTimeout(unzoom,400));setInterval(unzoom,1500);}
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&state==='play'){jumpBuf=0.2;e.preventDefault();}if(e.code==='KeyC'&&state==='play')cycleCam();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 function readInput(){let x=stick.x,y=stick.y;const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
