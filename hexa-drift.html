@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ヘキサドリフト</title>
-<meta name="claude:search" content="スマホ縦画面で遊べる3Dのドリフト・サバイバル・カーバトル。空中に浮かぶ六角形タイルの5層ステージを8台の車が走り回り、通ったタイルは崩れて穴になる。指をスライドして曲がり、穴に落ちると下の階へ、最下層から落ちたら脱落。最後の1台を目指すヘキサゴン系の落下バトルゲーム。">
+<meta name="claude:search" content="スマホ縦画面で遊べる3Dのドリフト・サバイバル・カーバトル。空中に浮かぶ六角形タイルの7層ステージを5台の車が走り回り、通ったタイルは崩れて穴になる。指をスライドして曲がり、穴に落ちると下の階へ、最下層から落ちたら脱落。最後の1台を目指すヘキサゴン系の落下バトルゲーム。">
 <meta name="theme-color" content="#7cc4f8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,7 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 <section id="scrTitle" class="screen">
   <div class="col" style="gap:0">
     <div class="logo"><span class="l1"><b>ヘ</b><b>キ</b><b>サ</b></span><span class="l2"><b>ド</b><b>リ</b><b>フ</b><b>ト</b></span></div>
-    <p class="tag">おちたら まけ！ 5かいだての サバイバル</p>
+    <p class="tag">おちたら まけ！ 7かいだての サバイバル</p>
   </div>
   <div class="col">
     <button class="btn" id="bPlay">あそぶ</button>
@@ -99,7 +99,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 </style>
 <div id="hud">
   <div class="hl">
-    <div class="pill" aria-label="のこりの くるま"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M4 11 L7 5 Q8 3 10 3 H17 Q19 3 20 5 L22 11 Q25 11 25 14 V16 H1 V14 Q1 11 4 11Z" fill="#ff5b6e"/><circle cx="7" cy="16.5" r="3" fill="#1c2147"/><circle cx="19" cy="16.5" r="3" fill="#1c2147"/><path d="M9 6 H17 L18.5 10 H7.5Z" fill="#cfe9ff"/></svg><b id="nAlive">8</b><small>台</small></div>
+    <div class="pill" aria-label="のこりの くるま"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M4 11 L7 5 Q8 3 10 3 H17 Q19 3 20 5 L22 11 Q25 11 25 14 V16 H1 V14 Q1 11 4 11Z" fill="#ff5b6e"/><circle cx="7" cy="16.5" r="3" fill="#1c2147"/><circle cx="19" cy="16.5" r="3" fill="#1c2147"/><path d="M9 6 H17 L18.5 10 H7.5Z" fill="#cfe9ff"/></svg><b id="nAlive">5</b><small>台</small></div>
     <div class="pill" aria-label="いまの かいそう"><div class="fl" id="flBars"></div><b id="nFloor">1</b><small>かい</small></div>
   </div>
   <button id="bPause" aria-label="いちじていし"><i></i><i></i></button>
@@ -155,6 +155,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
     <div class="row"><label class="lab" for="sFall">タイルが くずれるまで</label><div class="rng"><input type="range" id="sFall" min="0.3" max="2" step="0.1"><output id="oFall" for="sFall"></output></div></div>
     <div class="row"><span class="lab">そうさ</span><div class="seg" data-key="control"><button data-v="stick">スティック</button><button data-v="steer">ハンドル</button></div><p class="note" id="ctlNote"></p></div>
     <div class="row"><span class="lab">CPUの つよさ</span><div class="seg" data-key="cpu"><button data-v="easy">よわい</button><button data-v="normal">ふつう</button><button data-v="hard">つよい</button></div></div>
+    <div class="row"><span class="lab">スタートする かい</span><div class="seg" data-key="start"><button data-v="top">1かい</button><button data-v="kira">キラキラ</button></div></div>
     <div class="row"><span class="lab">おと</span><div class="seg" data-key="sound"><button data-v="on">あり</button><button data-v="off">なし</button></div></div>
     <div class="row"><span class="lab">がしつ</span><div class="seg" data-key="quality"><button data-v="high">きれい</button><button data-v="auto">じどう</button><button data-v="low">かるい</button></div></div>
     <button class="btn" id="bSetOk">OK</button>
@@ -208,25 +209,28 @@ const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0
 const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
 /* ================= settings ================= */
-const S = { fallDelay: 0.8, control: 'stick', cpu: 'normal', sound: true, quality: 'auto', plays: 0, car: 0 };
+const S = { fallDelay: 0.8, control: 'stick', cpu: 'normal', start: 'top', sound: true, quality: 'auto', plays: 0, car: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('hexaDrift.v1') || '{}')); } catch (e) {}
 S.fallDelay = clamp(+S.fallDelay || 0.8, 0.3, 2.0);
 function saveS() { try { localStorage.setItem('hexaDrift.v1', JSON.stringify(S)); } catch (e) {} }
 
 /* ================= constants ================= */
 const TILE_R = 1.0, TILE_H = 1.0, SQ3 = Math.sqrt(3);
-const LAYERS = 5, LAYER_GAP = 8;
+const LAYERS = 7, LAYER_GAP = 8;
 const STAGE_R = 42;
 const G = 34;
 const STEP_UP = 0.5;
+const INV_T = 3.0, INV_T_PLAYER = 4.5; // safe time after falling through a hole (from the moment of falling)
 const DRIFT_START = 0.85;
-const SHRINK_T = 48, SHRINK_EVERY = 2.6, SHRINK_STEP = 2.2;
-const NCARS = 8;
+const SHRINK_T = 65, SHRINK_EVERY = 3.2, SHRINK_STEP = 1.5;
+const NCARS = 5; // player + 4 CPU
 const STEP = 1 / 60;
-const layerTop = k => -k * LAYER_GAP;
+const CLOUD_DROP = 10; // the last floor lies far below, right on the glowing clouds
+const layerTop = k => -k * LAYER_GAP - (k === LAYERS - 1 ? CLOUD_DROP : 0);
 const BOTTOM = layerTop(LAYERS - 1);
-const LAYER_COLORS = ['#66cbf5', '#74dc9b', '#ffd257', '#b39aff', '#ffeedd'];
-const TOUCH_COLORS = ['#ff4d63', '#ff4d63', '#ff3f6e', '#ff4d63', '#ff5745'];
+const LAYER_COLORS = ['#66cbf5', '#74dc9b', '#ffd257', '#ffa96b', '#b39aff', '#ffeedd', '#8fdcff'];
+const SPARKLE = LAYERS - 1; // the lowest floor glitters
+const TOUCH_COLORS = ['#ff4d63', '#ff4d63', '#ff3f6e', '#e8304f', '#ff4d63', '#ff5745', '#ff2f55'];
 
 const CAR_DEFS = [
   { id: 'hatch', name: 'ダッシュ', color: '#e8343c', alts: ['#ff6fa5', '#2fb877'], style: 'hatch', st: { spd: 3, trn: 4, wgt: 2 } },
@@ -259,13 +263,17 @@ function physFromStats(st) {
 const CPU_COLORS = ['#ff8a3d', '#33c9b8', '#7c6cff', '#ff66a8', '#3fa9ff', '#ffcc33', '#5ccf6b', '#ff5252', '#a0a8bf', '#1f6fff', '#c46bff', '#8fdc3a', '#ff9f9f', '#2fb5a0'];
 const CPU_NAMES = ['ポンタ', 'ミント', 'ハヤテ', 'コロン', 'モモ', 'ルナ', 'ガブ', 'チップ', 'ソラ', 'ニコ', 'バズ', 'クルミ', 'ジン', 'ピコ'];
 const AI_LV = {
-  easy:   { interval: 0.24, noise: 0.5, look: 0.72, aggr: 0.15, mistake: 0.05, turnCost: 1.1, spd: 0.93 },
-  normal: { interval: 0.14, noise: 0.22, look: 0.95, aggr: 0.3, mistake: 0.008, turnCost: 1.4, spd: 0.98 },
-  hard:   { interval: 0.085, noise: 0.1, look: 1.05, aggr: 0.85, mistake: 0.004, turnCost: 1.6, spd: 1.0 },
+  // interval: think period / noise: aim error / look: how far ahead / mistake: random wrong turns
+  // slack: how optimistic about red (cracking) tiles, in seconds (big = drives onto them) / far: interest in open areas
+  // useInv: uses its invincible time to cross holes / edge: extra look-ahead near the outer edge / center: heads inward while the stage shrinks
+  // rim: how reliably it turns back at the outer edge
+  easy:   { interval: 0.68, noise: 1.5, look: 0.32, aggr: 0.0, mistake: 0.36, turnCost: 0.7, spd: 1.0, jump: 0.0, slack: 9, far: 0.0, useInv: false, edge: 1.9, center: 0.9, rim: 1 },
+  normal: { interval: 0.6, noise: 1.3, look: 0.37, aggr: 0.0, mistake: 0.28, turnCost: 0.75, spd: 1.0, jump: 0.3, slack: 9, far: 0.05, useInv: false, edge: 1.9, center: 0.9, rim: 1 },
+  hard:   { interval: 0.42, noise: 0.95, look: 0.5, aggr: 0.06, mistake: 0.15, turnCost: 0.9, spd: 1.02, jump: 1.5, slack: 9, far: 0.4, useInv: false, edge: 1.7, center: 1.0, rim: 1 },
 };
 function makeAI(level) {
   const b = AI_LV[level] || AI_LV.normal;
-  return { interval: b.interval * rand(0.85, 1.2), noise: b.noise * rand(0.7, 1.3), look: b.look * rand(0.9, 1.1), aggr: clamp(b.aggr * rand(0.5, 1.5), 0, 1), mistake: b.mistake * rand(0.5, 1.5), turnCost: b.turnCost * rand(0.85, 1.15), spd: b.spd };
+  return { ...b, interval: b.interval * rand(0.85, 1.2), noise: b.noise * rand(0.7, 1.3), look: b.look * rand(0.9, 1.1), aggr: clamp(b.aggr * rand(0.5, 1.5), 0, 1), mistake: b.mistake * rand(0.5, 1.5), turnCost: b.turnCost * rand(0.85, 1.15) };
 }
 
 /* ================= hex grid ================= */
@@ -327,7 +335,7 @@ function makeCloudTex() {
     for (const [x, y, z] of pts) { pos.push(cx + x * ca + z * sa, cy + y, cz - x * sa + z * ca); }
     uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
   };
-  for (let i = 0; i < 34; i++) { const a = rand(0, TAU), r = rand(10, 230); const s = rand(22, 60); quad(Math.sin(a) * r, rand(-120, -55), Math.cos(a) * r, s, s * 0.6, true, rand(0, TAU)); }
+  for (let i = 0; i < 34; i++) { const a = rand(0, TAU), r = rand(10, 230); const s = rand(22, 60); quad(Math.sin(a) * r, rand(-150, -95), Math.cos(a) * r, s, s * 0.6, true, rand(0, TAU)); }
   for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + rand(-0.1, 0.1), r = rand(250, 300); const s = rand(50, 90); quad(Math.sin(a) * r, rand(-70, -5), Math.cos(a) * r, s, s * 0.5, false, a + Math.PI); }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
@@ -363,6 +371,30 @@ const tileInject = sh => {
         diffuseColor.rgb *= 1.0 - 0.72 * max(ray, ring) * topF;
       }`);
 };
+const sparkTime = { value: 0 };
+const sparkleInject = sh => {
+  tileInject(sh);
+  sh.uniforms.uTime = sparkTime;
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 vCell;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = instanceMatrix[3].xz;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform float uTime; varying vec2 vCell;
+      vec3 hue(float t) { return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
+      float star(vec2 p, float s) { p = abs(p) / s; return clamp(0.05 / (p.x * p.y * 9.0 + 0.05) - 0.12, 0.0, 1.0) * smoothstep(1.0, 0.2, length(p)); }`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      // touched tiles are red: no glitter there, so the warning stays readable
+      float calm = smoothstep(0.0, 0.25, vColor.b - vColor.r) * step(vCrack, 0.01);
+      vec2 wp = vCell + vLocal.xz;
+      vec3 rb = hue(dot(wp, vec2(0.035, 0.05)) + vSeed * 0.16 + uTime * 0.06);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(rb, vec3(1.0), 0.42) * mix(0.75, 1.0, topF), calm * 0.8);
+      float facet = 0.5 + 0.5 * sin(floor((atan(vLocal.z, vLocal.x) + 3.14159) / 1.0472) * 2.4 + vSeed * 20.0 + uTime * 1.6);
+      float band = pow(0.5 + 0.5 * sin(dot(wp, vec2(0.32, 0.22)) - uTime * 2.2), 14.0);
+      vec2 o1 = vec2(cos(vSeed * 40.0), sin(vSeed * 57.0)) * 0.42;
+      float tw = pow(max(0.0, sin(uTime * (1.4 + vSeed * 1.6) + vSeed * 90.0)), 5.0);
+      totalEmissiveRadiance += calm * topF * (vec3(0.09) * facet + vec3(0.3) * band + vec3(1.5) * tw * star(vLocal.xz - o1, 0.62));`);
+};
 const hexGeo = new T.CylinderGeometry(TILE_R * 0.975, TILE_R * 0.975, TILE_H, 6, 1);
 const layerMeshes = [], matOp = [], matFd = [], crackAttr = [], fadeVal = [], dirty = [], dlo = [], dhi = [];
 const M4 = new T.Matrix4(), ZERO_M = new T.Matrix4().makeScale(0, 0, 0), dummy = new T.Object3D(), tmpC = new T.Color();
@@ -371,8 +403,8 @@ for (let k = 0; k < LAYERS; k++) {
   const crack = new T.InstancedBufferAttribute(new Float32Array(NT), 1); crack.setUsage(T.DynamicDrawUsage);
   const seed = new T.InstancedBufferAttribute(Float32Array.from({ length: NT }, () => Math.random()), 1);
   geo.setAttribute('aCrack', crack); geo.setAttribute('aSeed', seed);
-  const mo = new T.MeshLambertMaterial({ color: 0xffffff }); mo.onBeforeCompile = tileInject;
-  const mf = new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }); mf.onBeforeCompile = tileInject;
+  const mo = new T.MeshLambertMaterial({ color: 0xffffff }); mo.onBeforeCompile = k === SPARKLE ? sparkleInject : tileInject;
+  const mf = new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }); mf.onBeforeCompile = k === SPARKLE ? sparkleInject : tileInject;
   const mesh = new T.InstancedMesh(geo, mo, NT);
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); mesh.frustumCulled = false;
   for (let i = 0; i < NT; i++) { M4.makeTranslation(TX[i], layerTop(k) - TILE_H / 2, TZ[i]); mesh.setMatrixAt(i, M4); mesh.setColorAt(i, BASE_C[k]); }
@@ -404,6 +436,31 @@ function syncAllTiles() {
     markAll(k);
   }
 }
+
+/* the glowing cloud sea just under the last floor */
+const seaMat = new T.ShaderMaterial({
+  uniforms: { uTime: sparkTime }, transparent: true, depthWrite: false,
+  vertexShader: 'varying vec2 vP;\nvoid main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float uTime; varying vec2 vP;
+    float h21(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+    float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+    void main() {
+      vec2 p = vP * 0.075 + vec2(uTime * 0.05, 0.0);
+      float n = ns(p) * 0.55 + ns(p * 2.1 + 7.0) * 0.3 + ns(p * 4.3 + 19.0) * 0.15;
+      float d = smoothstep(0.26, 0.6, n);
+      vec3 rb = 0.5 + 0.5 * cos(6.28318 * (dot(vP, vec2(0.012, 0.017)) + uTime * 0.04 + n * 0.5 + vec3(0.0, 0.33, 0.67)));
+      vec3 c = mix(mix(vec3(0.62, 0.80, 1.0), rb, 0.35), mix(vec3(1.0), rb, 0.14), d);
+      vec2 g = vP * 0.32, id = floor(g), q = fract(g) - 0.5; float k = h21(id + 3.0);
+      q -= (vec2(h21(id + 11.0), h21(id + 23.0)) - 0.5) * 0.5; q = abs(q);
+      float st = clamp(0.012 / (q.x * q.y * 40.0 + 0.012) - 0.08, 0.0, 1.0) * smoothstep(0.26, 0.03, length(q));
+      float tw = pow(max(0.0, sin(uTime * (1.2 + k * 2.0) + k * 80.0)), 4.0) * step(0.45, k);
+      c += vec3(1.0, 0.95, 0.7) * st * tw;
+      gl_FragColor = vec4(c, mix(0.72, 0.98, d) * (1.0 - smoothstep(95.0, 165.0, length(vP))));
+      #include <colorspace_fragment>
+    }`,
+});
+const sea = new T.Mesh(new T.CircleGeometry(168, 48).rotateX(-Math.PI / 2), seaMat);
+sea.position.y = BOTTOM - 3.2; sea.renderOrder = -4; scene.add(sea);
 
 /* ================= particles ================= */
 const PMAX = 900;
@@ -654,6 +711,17 @@ function buildCar(def, color) {
   sh.renderOrder = 1;
   return { root, body: bodyG, wheels, shadow: sh, s, R: 0.5 * (L / 2 + W / 2) + 0.18 };
 }
+const ringGeo = mergeGeos([colored(new T.RingGeometry(1.3, 1.62, 40).rotateX(-Math.PI / 2), '#ffffff'), colored(new T.RingGeometry(1.62, 1.86, 40).rotateX(-Math.PI / 2).translate(0, -0.01, 0), '#2fc8ff')]);
+const ghostGeo = hexGeo.clone().scale(0.96, 0.18, 0.96);
+const GHOST_OFF = []; for (let r = -2; r <= 2; r++) for (let q = -2; q <= 2; q++) { const x = TILE_R * SQ3 * (q + r / 2), z = TILE_R * 1.5 * r; if (Math.hypot(x, z) < 3.6) GHOST_OFF.push([x, z]); }
+function invVisuals(m) {
+  if (m.ring) return;
+  m.ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false }));
+  m.ghost = new T.InstancedMesh(ghostGeo, new T.MeshBasicMaterial({ color: '#bdf4ff', transparent: true, opacity: 0.7, depthWrite: false }), GHOST_OFF.length);
+  m.ghost.frustumCulled = false; m.ghost.count = 0;
+  m.ring.renderOrder = 2; m.ghost.renderOrder = 1; m.ring.visible = m.ghost.visible = false; scene.add(m.ring, m.ghost);
+}
+function hideInv(m) { if (m.ring) m.ring.visible = m.ghost.visible = false; }
 const modelCache = new Map();
 function getModel(def, color) {
   const key = def.id + color;
@@ -709,6 +777,8 @@ const Snd = {
     this.eng.g.gain.setTargetAtTime(on && S.sound ? 0.03 : 0, t, 0.12); this.skid.gain.setTargetAtTime(on && drift && S.sound ? 0.045 : 0, t, 0.05);
   },
   beep(hi) { this.tone(hi ? 1046 : 660, hi ? 1046 : 660, hi ? 0.45 : 0.16, 'square', 0.09); },
+  shield() { this.tone(520, 1040, 0.35, 'triangle', 0.07); this.tone(780, 1560, 0.3, 'sine', 0.04, 0.08); },
+  hop() { this.tone(330, 620, 0.12, 'square', 0.045); },
   land(v) { this.tone(170, 45, 0.22, 'sine', clamp(v / 30, 0.15, 0.45)); this.noise(0.14, 500, 160, 0.12, 'lowpass'); },
   crash(v) { this.noise(0.16, 1800, 400, clamp(v / 20, 0.08, 0.3), 'bandpass', 0.8); this.tone(140, 60, 0.12, 'square', 0.06); },
   crumble() { const n = performance.now(); if (n - this.lastCrumble < 90) return; this.lastCrumble = n; this.noise(0.07, 2600, 900, 0.035, 'bandpass', 1.5); },
@@ -727,7 +797,7 @@ function newWorld(pDef) {
   W = { st: [], tm: [], active: [], falling: [], cars: [], time: 0, shrinkR: STAGE_R + 0.6, shrinkAcc: 0, shrinkOn: false, alive: NCARS, ended: false, player: null, headless: false, focus: null, specAt: 0, resultAt: 0, restartAt: 0, outT: 0 };
   for (let k = 0; k < LAYERS; k++) { W.st.push(new Uint8Array(NT)); W.tm.push(new Float32Array(NT)); }
   resetTileVisuals(); clearP(); clearMarks();
-  for (const m of modelCache.values()) { m.root.visible = false; m.shadow.visible = false; }
+  for (const m of modelCache.values()) { m.root.visible = false; m.shadow.visible = false; hideInv(m); }
   // every design appears at least once; repeats use an alternate body color
   const order = shuffle(CAR_DEFS.filter(d => d !== pDef));
   while (order.length < NCARS - (pDef ? 1 : 0)) order.push(CAR_DEFS[(Math.random() * CAR_DEFS.length) | 0]);
@@ -745,9 +815,10 @@ function newWorld(pDef) {
       def, color, isPlayer: isP, isAI: !isP, name: isP ? 'あなた' : names[n % names.length], P: physFromStats(def.st), ai: makeAI(S.cpu),
       x: Math.sin(a) * R0, y: 0, z: Math.cos(a) * R0, vx: 0, vy: 0, vz: 0, heading: hd, target: 0, hasTarget: false, steer: 0, ctrl: 'heading',
       grounded: true, layer: 0, alive: true, dying: false, rank: 0, drift: false, driftDir: 0, driftT: 0, hardT: 0, boostT: 0, boostPow: 0, boostNow: 0, stun: 0, slip: 0, turnRate: 0,
-      airT: 0, roll: 0, pitch: 0, airRoll: 0, hopY: 0, hopV: 0, squash: 0, spin: 0, aiT: Math.random() * 0.3, spdMul: 1, wheelPrev: null, fx: 0,
+      airT: 0, roll: 0, pitch: 0, airRoll: 0, hopY: 0, hopV: 0, squash: 0, inv: 0, safeLayer: -1, spin: 0, aiT: Math.random() * 0.3, spdMul: 1, wheelPrev: null, fx: 0,
     };
     c.spdMul = isP ? 1 : c.ai.spd;
+    if (pDef && S.start === 'kira') { c.layer = SPARKLE; c.y = layerTop(SPARKLE); }
     c.target = c.heading;
     c.m = getModel(def, color); c.R = c.m.R;
     W.cars.push(c);
@@ -779,6 +850,7 @@ function tileStep(h) {
   }
 }
 function tileVisuals(dt) {
+  sparkTime.value = (sparkTime.value + dt) % 1000;
   const fd = S.fallDelay, act = W.active;
   for (let a = 0; a < act.length; a++) {
     const code = act[a], k = (code / NT) | 0, i = code - k * NT, t = W.tm[k][i];
@@ -809,7 +881,7 @@ function tileVisuals(dt) {
 }
 function shrinkStep(h) {
   if (W.time < SHRINK_T || W.shrinkR < -2) return;
-  if (!W.shrinkOn) { W.shrinkOn = true; W.shrinkAcc = SHRINK_EVERY; if (!W.headless && (state === 'play' || state === 'over')) toast('ステージが ちぢみはじめた！'); }
+  if (!W.shrinkOn) { W.shrinkOn = true; W.shrinkAcc = SHRINK_EVERY; if (!W.headless && (state === 'play' || state === 'over')) toast('ステージが ちぢむよ！ そとがわに おちたら アウト！'); }
   W.shrinkAcc += h;
   if (W.shrinkAcc < SHRINK_EVERY) return;
   W.shrinkAcc -= SHRINK_EVERY; W.shrinkR -= SHRINK_STEP;
@@ -845,6 +917,7 @@ function carStep(c, h) {
   }
   c.heading = wrap(c.heading + turn * h); c.turnRate = turn;
   if (c.stun > 0) c.stun -= h;
+  if (c.inv > 0) c.inv -= h;
   if (c.boostT > 0) c.boostT -= h;
   c.boostNow = c.boostT > 0 ? Math.min(1, c.boostT / 0.35) * c.boostPow : 0;
   if (!air) {
@@ -866,7 +939,7 @@ function carStep(c, h) {
     }
   } else {
     c.airT += h;
-    if (c.drift) endDrift(c, true);
+    if (c.drift && c.airT > 0.5) endDrift(c, true);
     const dk = Math.exp(-0.12 * h); c.vx *= dk; c.vz *= dk;
   }
   moveCar(c, h);
@@ -876,14 +949,23 @@ function moveCar(c, h) {
   if (c.grounded) {
     c.x = nx; c.z = nz;
     const k = c.layer, idx = cellAt(nx, nz);
-    if (idx >= 0 && W.st[k][idx] <= 1) {
+    if (idx >= 0 && (W.st[k][idx] <= 1 || (c.inv > 0 && TD[idx] <= W.shrinkR))) {
       c.y = layerTop(k);
-      touchTile(k, idx, 0);
+      if (W.st[k][idx] <= 1) touchTile(k, idx, 0);
       if (c.drift && c.driftT > 0.3) {
         const s = Math.sin(c.heading), co = Math.cos(c.heading), rz = -c.m.s.L * 0.32, wx = c.m.s.W * 0.42;
         for (const sx of [-1, 1]) { const j = cellAt(nx + sx * wx * co + rz * s, nz - sx * wx * s + rz * co); if (j >= 0) touchTile(k, j, 0.05); }
       }
-    } else { c.grounded = false; c.vy = 0; c.airT = 0; c.airRoll = clamp(c.slip * 0.8 + rand(-0.15, 0.15), -0.4, 0.4); }
+    } else {
+      // leaving the tile: small automatic jump (about 2 tiles at normal speed, more with boost)
+      const sp = Math.hypot(c.vx, c.vz);
+      c.grounded = false; c.vy = c.isPlayer ? clamp(sp * 0.55, 0, 7.8) : clamp(sp * 0.45, 0, 6.4); // the player jumps a little farther (about 3 tiles) c.airT = 0; c.airRoll = clamp(c.slip * 0.6 + rand(-0.1, 0.1), -0.3, 0.3);
+      if (!W.headless && sp > 7) {
+        c.hopV = 4.0; // extra visual lift so the jump reads clearly from above
+        if (Math.abs(c.y - cam.ty) < 3) for (let n = 0; n < 6; n++) spawnP(c.x + rand(-0.6, 0.6), c.y + 0.1, c.z + rand(-0.6, 0.6), rand(-2, 2) - c.vx * 0.1, rand(0.5, 1.5), rand(-2, 2) - c.vz * 0.1, 0.4, 0.5, 1.3, '#ffffff', 0.7, 0, 3);
+        if (c.isPlayer) Snd.hop();
+      }
+    }
     return;
   }
   let blocked = false;
@@ -891,21 +973,31 @@ function moveCar(c, h) {
     const top = layerTop(k);
     if (c.y < top - STEP_UP && c.y > top - TILE_H - 0.5) { const idx = cellAt(nx, nz); if (idx >= 0 && W.st[k][idx] <= 1) { blocked = true; break; } }
   }
+  if (c.safeLayer >= 0 && c.inv > 0) { // dropped through a hole: do not drift past the rim on the way down
+    const rr = Math.hypot(nx, nz), out = (nx * c.vx + nz * c.vz) / (rr || 1);
+    if (rr > W.shrinkR - 3 && out > 0) { c.vx -= nx / rr * out; c.vz -= nz / rr * out; }
+  }
   if (blocked) { c.vx *= -0.2; c.vz *= -0.2; } else { c.x = nx; c.z = nz; }
   const py = c.y; c.vy -= G * h; c.y += c.vy * h;
+  const fi = cellAt(c.x, c.z);
+  if (c.safeLayer < 0 && c.alive && c.layer < LAYERS - 1 && c.y < layerTop(c.layer) - STEP_UP - 0.05 && py >= layerTop(c.layer) - STEP_UP - 0.05 && fi >= 0 && TD[fi] <= W.shrinkR) {
+    c.safeLayer = c.layer + 1; c.inv = c.isPlayer ? INV_T_PLAYER : INV_T;
+    if (c.isPlayer && !W.headless) { Snd.shield(); toast('すこしの あいだ むてき！'); }
+  }
   for (let k = 0; k < LAYERS; k++) {
     const top = layerTop(k);
-    if (py >= top - STEP_UP && c.y <= top) { const idx = cellAt(c.x, c.z); if (idx >= 0 && W.st[k][idx] <= 1) { land(c, k, -c.vy); break; } }
+    if (py >= top - STEP_UP && c.y <= top) { const idx = cellAt(c.x, c.z); if (idx >= 0 && (W.st[k][idx] <= 1 || (k === c.safeLayer && c.inv > 0))) { land(c, k, -c.vy); break; } }
   }
 }
 function land(c, k, impact) {
   const dropped = c.layer !== k;
-  c.grounded = true; c.layer = k; c.y = layerTop(k); c.vy = 0; c.airT = 0;
+  c.grounded = true; c.layer = k; c.y = layerTop(k); c.vy = 0; c.airT = 0; c.safeLayer = -1;
   if (W.headless) return;
-  if (impact > 6) {
+  if (impact <= 9) { c.squash = Math.max(c.squash, Math.min(0.14, impact * 0.016)); if (c.isPlayer && impact > 4) Snd.tone(200, 120, 0.08, 'sine', 0.08); return; }
+  {
     c.hopV = Math.min(4.2, impact * 0.17); c.squash = Math.min(0.32, impact * 0.016);
     for (let n = 0; n < 12; n++) { const a = n / 12 * TAU; spawnP(c.x + Math.sin(a) * 0.8, c.y + 0.15, c.z + Math.cos(a) * 0.8, Math.sin(a) * 6, 0.8, Math.cos(a) * 6, 0.5, 0.6, 1.7, '#ffffff', 0.75, 0, 4); }
-    if (c.isPlayer) { Snd.land(impact); cam.shake = Math.max(cam.shake, Math.min(0.6, impact * 0.025)); vib(30); if (dropped) floorFlash(); }
+    if (c.isPlayer) { Snd.land(impact); cam.shake = Math.max(cam.shake, Math.min(0.6, impact * 0.025)); vib(30); if (dropped) { floorFlash(); if (k === SPARKLE) toast('キラキラの くもの うえに ついたよ！'); } }
   }
 }
 function collide() {
@@ -943,9 +1035,10 @@ function landingLayer(x, z, y) {
 }
 function aiThink(c) {
   const A = c.ai;
-  const L = c.grounded ? c.layer : landingLayer(c.x, c.z, c.y);
+  const L = c.grounded ? c.layer : (c.safeLayer >= 0 && c.inv > 0 ? c.safeLayer : landingLayer(c.x, c.z, c.y));
   if (L < 0) return;
-  const st = W.st[L], tm = W.tm[L], fd = S.fallDelay, spd = Math.max(6, Math.hypot(c.vx, c.vz)), look = A.look;
+  const nearEdge = c.aiNear = Math.hypot(c.x, c.z) > Math.min(STAGE_R, W.shrinkR) - 9; // the outer edge is fatal: even weak CPUs are careful there
+  const st = W.st[L], tm = W.tm[L], fd = S.fallDelay, spd = Math.max(6, Math.hypot(c.vx, c.vz)), look = nearEdge ? Math.max(A.look * A.edge, 0.8) : A.look;
   const ty = layerTop(L);
   let tgt = null;
   if (Math.random() < A.aggr) {
@@ -953,21 +1046,23 @@ function aiThink(c) {
     for (const o of W.cars) { if (o === c || !o.alive || Math.abs(o.y - ty) > 1.5) continue; const d2 = (o.x - c.x) ** 2 + (o.z - c.z) ** 2; if (d2 < bd) { bd = d2; tgt = o; } }
   }
   let bestS = -1e9, bestA = c.heading;
-  const bx = c.x + c.vx * 0.18, bz = c.z + c.vz * 0.18, jumpOK = spd > 9.5 && c.stun <= 0;
+  const curR = Math.hypot(c.x, c.z), pull = A.center && W.time > SHRINK_T - 6 ? A.center * clamp((curR - (W.shrinkR - 16)) / 8, 0, 1) : 0;
+  const bx = c.x + c.vx * 0.18, bz = c.z + c.vz * 0.18, maxGap = spd > 8.5 && c.stun <= 0 ? A.jump * Math.min(1.3, spd / 11.4) : 0, step = 0.8 * look;
   for (let a = -2.4; a <= 2.401; a += 0.2) {
     const dir = c.heading + a, sx = Math.sin(dir), sz = Math.cos(dir);
     let s = 0, gap = 0, dead = false;
     for (let j = 1; j <= 13; j++) {
-      const dd = j * 0.8 * look, w = 3.2 * Math.exp(-dd / 5), idx = cellAt(bx + sx * dd, bz + sz * dd);
+      const dd = j * step, w = 3.2 * Math.exp(-dd / 5), idx = cellAt(bx + sx * dd, bz + sz * dd);
       if (idx < 0) { s -= 70 * w; dead = true; break; }
       const v = st[idx];
-      const solid = v === 0 || (v === 1 && dd / spd < fd - tm[idx] - 0.06);
-      if (!solid) { gap++; if (gap >= 2 || !jumpOK) { s -= 60 * w; dead = true; break; } continue; }
-      if (gap) { s -= 9 * w; gap = 0; }
+      const solid = v === 0 || (v === 1 && dd / spd < fd - tm[idx] - 0.06 + A.slack) || (A.useInv && dd / spd < c.inv - 0.4 && TD[idx] <= W.shrinkR);
+      if (!solid) { gap += step; if (gap > maxGap) { s -= 60 * w; dead = true; break; } continue; }
+      if (gap) { s -= (4 + 3 * gap) * w; gap = 0; }
       s += (v === 0 ? 2 : -0.6) * w;
     }
     if (!dead && gap) s -= 50 * 0.5;
-    for (let j = 0; j < 3; j++) { const idx = cellAt(bx + sx * FAR_D[j], bz + sz * FAR_D[j]); if (idx >= 0 && st[idx] === 0) s += 1.4; else if (idx < 0) s -= 0.6; }
+    for (let j = 0; j < 3; j++) { const idx = cellAt(bx + sx * FAR_D[j], bz + sz * FAR_D[j]); if (idx >= 0 && st[idx] === 0) s += 1.4 * A.far; else if (idx < 0) s -= 0.6; }
+    if (pull) s += pull * (curR - Math.hypot(c.x + sx * 9, c.z + sz * 9)) * 1.2;
     s -= Math.abs(a) * A.turnCost + (Math.abs(a) > DRIFT_START && !c.drift ? 7 : 0);
     const px = c.x + sx * spd * 0.45, pz = c.z + sz * spd * 0.45;
     for (const o of W.cars) {
@@ -978,8 +1073,12 @@ function aiThink(c) {
     if (s > bestS) { bestS = s; bestA = dir; }
   }
   c.aiBest = bestS;
-  if (Math.random() < A.mistake) bestA = c.heading + rand(-0.9, 0.9);
-  c.target = wrap(bestA + rand(-0.5, 0.5) * A.noise); c.hasTarget = true; c.ctrl = 'heading';
+  if (!nearEdge && Math.random() < A.mistake) bestA = c.heading + rand(-0.9, 0.9);
+  let tgtA = bestA + rand(-0.5, 0.5) * A.noise * (nearEdge ? 0.4 : 1);
+  if (nearEdge && !c.drift) tgtA = c.heading + clamp(wrap(tgtA - c.heading), -(DRIFT_START - 0.08), DRIFT_START - 0.08); // no drift slides next to the edge
+  // CPUs lose by dropping through holes, not by driving off the rim: turn inward when heading out
+  if (!c.isPlayer && Math.random() < A.rim && curR > Math.min(STAGE_R, W.shrinkR) - 7 && c.x * c.vx + c.z * c.vz > 0) { const inward = Math.atan2(-c.x, -c.z), d = wrap(inward - c.heading); tgtA = c.heading + clamp(d, -1.3, 1.3); }
+  c.target = wrap(tgtA); c.hasTarget = true; c.ctrl = 'heading';
 }
 
 /* ================= input ================= */
@@ -1067,7 +1166,7 @@ function updateCamera(dt, snap) {
   const titleMode = state === 'title' || state === 'select';
   let lx = 0, lz = 0, fx = 0, fz = 0, fy = 0;
   if (f) {
-    fx = f.x; fz = f.z; fy = Math.max(f.y, BOTTOM - 2.5);
+    fx = f.x; fz = f.z; fy = Math.max((!f.grounded && f.alive && f.y > layerTop(f.layer) - 1.5) ? layerTop(f.layer) : f.y, BOTTOM - 2.5);
     if (f.alive) { lx = f.vx * 0.32; lz = f.vz * 0.32; const l = Math.hypot(lx, lz); if (l > 5) { lx *= 5 / l; lz *= 5 / l; } }
   }
   const k = snap ? 1 : ease(2.4, dt);
@@ -1110,13 +1209,23 @@ function updatePScale() { renderer.getDrawingBufferSize(_v2); pMat.uniforms.uSca
 function wl(c, lx, lz) { const s = Math.sin(c.heading), co = Math.cos(c.heading); return [c.x + lx * co + lz * s, c.z - lx * s + lz * co]; }
 function syncCarVisual(c, dt) {
   const m = c.m, s = m.s;
-  if ((c.dying && c.y < BOTTOM - 70) || (state !== 'title' && c.y > cam.ty + 4)) { m.root.visible = false; m.shadow.visible = false; return; }
+  if ((c.dying && c.y < BOTTOM - 70) || (state !== 'title' && c.y > cam.ty + 4)) { m.root.visible = false; m.shadow.visible = false; hideInv(m); return; }
+  if (c.alive && c.inv > 0) {
+    invVisuals(m);
+    m.ring.visible = c.inv > 0.9 || Math.floor(c.inv * 10) % 2 === 0; // blink when it is about to end
+    const pulse = 1 + 0.07 * Math.sin(c.inv * 14), sc = c.R / 1.55 * pulse;
+    m.ring.position.set(c.x, c.y + 0.07, c.z); m.ring.scale.set(sc, 1, sc);
+    // light floor over the holes around the car
+    const idx = c.grounded ? cellAt(c.x, c.z) : -1; let n = 0;
+    if (idx >= 0) { const st = W.st[c.layer], ty = layerTop(c.layer) - 0.1; for (const [ox, oz] of GHOST_OFF) { const j = cellAt(TX[idx] + ox, TZ[idx] + oz); if (j >= 0 && st[j] >= 2 && TD[j] <= W.shrinkR) { M4.makeTranslation(TX[j], ty, TZ[j]); m.ghost.setMatrixAt(n++, M4); } } }
+    m.ghost.count = n; m.ghost.visible = n > 0 && m.ring.visible; if (n) m.ghost.instanceMatrix.needsUpdate = true;
+  } else hideInv(m);
   m.root.visible = true;
   m.root.position.set(c.x, c.y, c.z); m.root.rotation.y = c.heading;
   const k = dt > 0 ? ease(9, dt) : 1;
   let tp, tr;
   if (c.grounded) { tp = -c.boostNow * 0.07; tr = clamp(c.turnRate * 0.05 + c.slip * 0.1, -0.22, 0.22); }
-  else { tp = Math.min(0.5, c.airT * 0.9); tr = c.airRoll * Math.min(1, c.airT * 2.5); }
+  else { tp = clamp(-c.vy * 0.03, -0.16, 0.5); tr = c.airRoll * Math.min(1, c.airT * 2.5); }
   c.pitch += (tp - c.pitch) * k; c.roll += (tr - c.roll) * k;
   if (c.hopV !== 0 || c.hopY > 0) { c.hopV -= G * 0.8 * dt; c.hopY += c.hopV * dt; if (c.hopY <= 0) { c.hopY = 0; c.hopV = c.hopV < -2 ? -c.hopV * 0.3 : 0; if (c.hopV) c.squash = Math.max(c.squash, 0.12); } }
   c.squash *= Math.exp(-9 * dt);
@@ -1170,6 +1279,7 @@ function carEffects(c, dt) {
 
 /* ================= game flow ================= */
 function eliminate(c) {
+  if (!W.headless && c.layer === SPARKLE) for (let n = 0; n < 22; n++) { const a = n / 22 * TAU; spawnP(c.x + Math.sin(a), BOTTOM - 2.6, c.z + Math.cos(a), Math.sin(a) * rand(3, 7), rand(3, 8), Math.cos(a) * rand(3, 7), rand(0.6, 1.1), 0.9, 2.2, ['#ffffff', '#ffe2f4', '#e2f6ff', '#fff6cf'][n % 4], 0.85, 9, 2); }
   c.alive = false; c.dying = true; c.rank = W.alive; W.alive--;
   if (!W.headless) updateHUD();
   if (c === W.player) onPlayerOut();
@@ -1192,7 +1302,7 @@ function onMatchEnd(w) {
 function simStep(h) {
   W.time += h;
   if (W.player && W.player.alive && !W.player.isAI && state === 'play') applyInput(W.player, h);
-  for (const c of W.cars) if (c.alive && c.isAI && (c.aiT -= h) <= 0) { c.aiT = c.ai.interval * rand(0.75, 1.25); aiThink(c); }
+  for (const c of W.cars) if (c.alive && c.isAI && (c.aiT -= h) <= 0) { aiThink(c); c.aiT = c.ai.interval * (c.aiNear ? 0.55 : 1) * rand(0.75, 1.25); }
   for (const c of W.cars) carStep(c, h);
   collide();
   tileStep(h);
@@ -1222,7 +1332,7 @@ function banner(main, sub, cls) {
 let toastTimer = 0;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2400); }
 const flBars = $('flBars');
-flBars.innerHTML = LAYER_COLORS.map(c => `<i style="background:${c}"></i>`).join('');
+flBars.innerHTML = LAYER_COLORS.map((c, i) => `<i style="background:${i === SPARKLE ? 'linear-gradient(90deg,#ff9fd6,#ffe98a,#8ff0c8,#8fc8ff,#d3a6ff)' : c}"></i>`).join('');
 let hudAlive = -1, hudFloor = -1;
 function playerFloor() { const p = W.player; if (!p) return 1; if (p.grounded) return p.layer + 1; return clamp(Math.floor(-(p.y - 0.01) / LAYER_GAP) + 2, 1, LAYERS); }
 function updateHUD() {
@@ -1263,7 +1373,7 @@ function showResults() {
   state = 'result'; hudOn(false); $('spec').classList.remove('on'); joyShow(false); marker.visible = false; $('msg').textContent = '';
   W.resultAt = 0; W.focus = W.cars.find(c => c.rank === 1) || W.focus;
   const me = W.player, list = W.cars.slice().sort((a, b) => a.rank - b.rank);
-  const word = me.rank === 1 ? 'チャンピオン！' : me.rank <= 3 ? 'すごい！ おしい！' : me.rank <= 6 ? 'ナイスファイト！' : 'つぎは がんばろう！';
+  const word = me.rank === 1 ? 'チャンピオン！' : me.rank <= 2 ? 'すごい！ おしい！' : me.rank <= 4 ? 'ナイスファイト！' : 'つぎは がんばろう！';
   $('resHead').innerHTML = `<div class="big">${me.rank}<small>位</small></div><p>${word}</p>`;
   $('rankList').innerHTML = list.map(c => `<li class="${c === me ? 'me' : ''}"><b>${c.rank}</b><i style="background:${c.color}"></i><span>${c === me ? 'あなた' : c.name}</span></li>`).join('');
   show('scrResult'); Snd.engine(0, false, false, 0);
@@ -1279,7 +1389,7 @@ const showModels = CAR_DEFS.map(d => { const m = buildCar(d, d.color); m.root.vi
   const ped = new T.Mesh(new T.CylinderGeometry(3.1, 3.1, 0.8, 6), new T.MeshLambertMaterial({ color: '#ffffff' })); ped.position.y = -0.4; showScene.add(ped);
   const ped2 = new T.Mesh(new T.CylinderGeometry(3.5, 3.5, 0.5, 6), new T.MeshLambertMaterial({ color: LAYER_COLORS[0] })); ped2.position.y = -0.75; showScene.add(ped2);
   for (let n = 0; n < 16; n++) {
-    const a = n / 16 * TAU, r = rand(5.5, 9), t = new T.Mesh(hexGeo, new T.MeshLambertMaterial({ color: LAYER_COLORS[n % 5] }));
+    const a = n / 16 * TAU, r = rand(5.5, 9), t = new T.Mesh(hexGeo, new T.MeshLambertMaterial({ color: LAYER_COLORS[n % LAYERS] }));
     t.position.set(Math.sin(a) * r, rand(-4, -1.5), Math.cos(a) * r); t.rotation.set(rand(-0.4, 0.4), rand(0, 1), rand(-0.4, 0.4)); t.userData.p = rand(0, TAU); showScene.add(t); showFloat.push(t);
   }
 })();
@@ -1405,7 +1515,7 @@ $('loading').classList.add('off');
 goTitle();
 requestAnimationFrame(t => { lastT = t; frame(t); });
 
-window.__HD = { get W() { return W; }, S, get state() { return state; }, setManual(v) { manual = v; }, run(sec, fps) { fps = fps || 60; const n = Math.round(sec * fps); for (let i = 0; i < n; i++) { simNow += 1000 / fps; tick(1 / fps, simNow, i < n - 1); } }, startMatch, fastForward, simStep, showResults, goTitle, goSelect, pauseGame, resumeGame, inp, cam, cellAt, NT, layerTop, buildCar, CAR_DEFS, T };
+window.__HD = { get W() { return W; }, S, get state() { return state; }, setManual(v) { manual = v; }, run(sec, fps) { fps = fps || 60; const n = Math.round(sec * fps); for (let i = 0; i < n; i++) { simNow += 1000 / fps; tick(1 / fps, simNow, i < n - 1); } }, startMatch, fastForward, simStep, showResults, goTitle, goSelect, pauseGame, resumeGame, inp, cam, cellAt, cellCenter: i => [TX[i], TZ[i]], killTile(k, i) { W.st[k][i] = 3; layerMeshes[k].setMatrixAt(i, ZERO_M); markDirty(k, i); }, NT, layerTop, buildCar, CAR_DEFS, T, makeAI };
 })();
 </script>
 </body>
